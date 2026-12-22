@@ -1,7 +1,6 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from backend.models.models import Event
+from backend.models.models import Event, QuizEvent
 
 async def get_total_events(session: AsyncSession, platform: str | None = None) -> int:
     # Describe, Execute, and Extract 
@@ -44,3 +43,30 @@ async def get_persistent_analytics(session: AsyncSession, platform: str | None =
         "platform_counts": platform_counts,
         "sentiment_counts": sentiment_counts,
     }
+
+# QuizEvent Analytics
+async def get_average_score(session: AsyncSession) -> float | None:
+    statement = select(func.avg(QuizEvent.score))
+    result = await session.execute(statement)
+    average = result.scalar_one()           # None when the table is empty
+    return round(average, 2) if average is not None else None
+
+async def get_user_progress(session: AsyncSession) -> list[dict]:
+    statement = select(QuizEvent.user_id, QuizEvent.score).order_by(QuizEvent.user_id, QuizEvent.completed_at)
+    result = await session.execute(statement)
+
+    scores_by_user: dict[int, list[float]] = {}
+    for user_id, score in result.fetchall():
+        scores_by_user.setdefault(user_id, []).append(score) 
+
+    return [
+        {
+            "user_id": user_id,
+            "first": scores[0],
+            "latest": scores[-1],
+            "count": len(scores),
+            "average": round(sum(scores) / len(scores), 2),
+            "improvement": scores[-1] - scores[0],
+        }
+        for user_id, scores in scores_by_user.items()
+    ]

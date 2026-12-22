@@ -77,3 +77,10 @@ async def get_analytics(session: AsyncSession = Depends(get_session), platform: 
     snapshot = await analytics_services.get_persistent_analytics(session, platform=platform)
     snapshot["events_per_second"] = get_events_per_second()
     return snapshot
+
+@router.get("/analytics/quizzes")
+async def quiz_analytics(session: AsyncSession = Depends(get_session)):
+    return {
+        "average_score": await analytics_services.get_average_score(session),
+        "users": await analytics_services.get_user_progress(session),
+    }
