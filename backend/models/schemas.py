@@ -25,5 +25,5 @@ class QuizEventCreate(BaseModel):
     quiz_id: PositiveInt | None = None
     attempt_number: PositiveInt
     attempt_id: PositiveInt
-    score: float = Field(ge=0, allow_inf_nan=False)
+    score: float = Field(ge=0, allow_inf_nan=False, le=100)
     completed_at: AwareDatetime
